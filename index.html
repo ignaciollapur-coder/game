@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snake</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #1a1a1a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Courier New', monospace;
+    }
+
+    .phone {
+      background: #2a2a2a;
+      border-radius: 24px 24px 36px 36px;
+      padding: 20px 18px 40px;
+      width: 280px;
+      box-shadow:
+        0 0 0 2px #111,
+        0 8px 32px rgba(0,0,0,0.8),
+        inset 0 1px 0 rgba(255,255,255,0.08);
+      position: relative;
+    }
+
+    .phone-top {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+
+    .speaker {
+      width: 60px;
+      height: 5px;
+      background: #111;
+      border-radius: 3px;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .speaker::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 3px,
+        #1a1a1a 3px,
+        #1a1a1a 4px
+      );
+    }
+
+    .screen-bezel {
+      background: #111;
+      border-radius: 8px;
+      padding: 6px;
+      margin-bottom: 14px;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.9);
+    }
+
+    .screen {
+      background: #8bac0f;
+      border-radius: 4px;
+      padding: 8px;
+      position: relative;
+      box-shadow:
+        inset 0 0 20px rgba(0,0,0,0.15),
+        0 0 4px rgba(139,172,15,0.3);
+    }
+
+    .screen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      height: 14px;
+    }
+
+    .screen-label {
+      font-size: 8px;
+      color: #306230;
+      font-weight: bold;
+      letter-spacing: 1px;
+      font-family: 'Courier New', monospace;
+      text-transform: uppercase;
+    }
+
+    .score-display {
+      font-size: 10px;
+      color: #0f380f;
+      font-weight: bold;
+      font-family: 'Courier New', monospace;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .screen-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      height: 10px;
+    }
+
+    .lives-display {
+      font-size: 7px;
+      color: #306230;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* Keypad */
+    .keypad {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-ring {
+      position: relative;
+      width: 90px;
+      height: 90px;
+    }
+
+    .nav-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 28px;
+      height: 28px;
+      background: radial-gradient(circle at 40% 35%, #555, #222);
+      border-radius: 50%;
+      border: 1px solid #111;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      cursor: pointer;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7px;
+      color: #888;
+      font-weight: bold;
+    }
+
+    .nav-btn {
+      position: absolute;
+      background: radial-gradient(circle at 40% 35%, #4a4a4a, #222);
+      border: 1px solid #111;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #888;
+      font-size: 10px;
+      transition: background 0.1s;
+      user-select: none;
+    }
+
+    .nav-btn:active, .nav-btn.pressed {
+      background: radial-gradient(circle at 40% 35%, #333, #1a1a1a);
+    }
+
+    .nav-up {
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 30px; height: 32px;
+      border-radius: 6px 6px 2px 2px;
+    }
+
+    .nav-down {
+      bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 30px; height: 32px;
+      border-radius: 2px 2px 6px 6px;
+    }
+
+    .nav-left {
+      left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 32px; height: 30px;
+      border-radius: 6px 2px 2px 6px;
+    }
+
+    .nav-right {
+      right: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 32px; height: 30px;
+      border-radius: 2px 6px 6px 2px;
+    }
+
+    .soft-keys {
+      display: flex;
+      gap: 50px;
+      margin-top: -4px;
+    }
+
+    .soft-key {
+      background: radial-gradient(circle at 40% 35%, #4a4a4a, #222);
+      border: 1px solid #111;
+      border-radius: 4px;
+      width: 40px;
+      height: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #888;
+      font-size: 7px;
+      font-family: 'Courier New', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: background 0.1s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      user-select: none;
+    }
+
+    .soft-key:active {
+      background: radial-gradient(circle at 40% 35%, #333, #1a1a1a);
+    }
+
+    .num-keys {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      width: 180px;
+      margin-top: 2px;
+    }
+
+    .num-key {
+      background: radial-gradient(circle at 40% 35%, #4a4a4a, #222);
+      border: 1px solid #111;
+      border-radius: 4px;
+      height: 28px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #aaa;
+      font-size: 11px;
+      font-weight: bold;
+      font-family: 'Courier New', monospace;
+      transition: background 0.1s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      user-select: none;
+      line-height: 1;
+    }
+
+    .num-key span {
+      font-size: 5px;
+      color: #666;
+      letter-spacing: 0.5px;
+    }
+
+    .num-key:active {
+      background: radial-gradient(circle at 40% 35%, #333, #1a1a1a);
+    }
+
+    /* Overlay messages on canvas */
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="phone-top">
+      <div class="speaker"></div>
+    </div>
+
+    <div class="screen-bezel">
+      <div class="screen">
+        <div class="screen-header">
+          <span class="screen-label">Nokia</span>
+          <span class="score-display" id="scoreDisplay">000</span>
+        </div>
+        <canvas id="gameCanvas" width="220" height="160"></canvas>
+        <div class="screen-footer">
+          <span class="lives-display" id="levelDisplay">LVL 1</span>
+          <span class="lives-display" id="hiScoreDisplay">HI 000</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="keypad">
+      <div class="soft-keys">
+        <div class="soft-key" id="btnMenu">Menu</div>
+        <div class="soft-key" id="btnBack">Back</div>
+      </div>
+
+      <div class="nav-ring">
+        <div class="nav-btn nav-up" id="btnUp">▲</div>
+        <div class="nav-btn nav-left" id="btnLeft">◄</div>
+        <div class="nav-btn nav-right" id="btnRight">►</div>
+        <div class="nav-btn nav-down" id="btnDown">▼</div>
+        <div class="nav-center" id="btnOk">OK</div>
+      </div>
+
+      <div class="num-keys">
+        <div class="num-key">1<span>. @</span></div>
+        <div class="num-key">2<span>ABC</span></div>
+        <div class="num-key">3<span>DEF</span></div>
+        <div class="num-key">4<span>GHI</span></div>
+        <div class="num-key">5<span>JKL</span></div>
+        <div class="num-key">6<span>MNO</span></div>
+        <div class="num-key">7<span>PQRS</span></div>
+        <div class="num-key">8<span>TUV</span></div>
+        <div class="num-key">9<span>WXYZ</span></div>
+        <div class="num-key">*<span></span></div>
+        <div class="num-key">0<span>+</span></div>
+        <div class="num-key">#<span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const COLS = 22;
+    const ROWS = 16;
+    const CELL = 10;
+
+    // Audio
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function beep(freq, duration, type = 'square', gain = 0.3) {
+      const osc = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      osc.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gainNode.gain.setValueAtTime(gain, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playEat() {
+      // Short high pip — classic Nokia food pickup
+      beep(880, 0.06, 'square', 0.25);
+    }
+
+    function playDead() {
+      // Descending three-tone crash
+      beep(440, 0.12, 'square', 0.3);
+      setTimeout(() => beep(330, 0.12, 'square', 0.3), 120);
+      setTimeout(() => beep(220, 0.25, 'square', 0.3), 240);
+    }
+
+    function playStart() {
+      // Quick ascending two-tone ready jingle
+      beep(523, 0.08, 'square', 0.2);
+      setTimeout(() => beep(784, 0.12, 'square', 0.2), 90);
+    }
+
+    // Nokia LCD colors
+    const COLOR_BG = '#9BBC0F';
+    const COLOR_DARK = '#0F380F';
+    const COLOR_MID = '#306230';
+    const COLOR_LIGHT = '#8BAC0F';
+
+    let snake, dir, nextDir, food, score, hiScore, level, gameLoop, state, frameCount;
+
+    // Records — top 5, persisted in localStorage
+    function loadRecords() {
+      try { return JSON.parse(localStorage.getItem('snakeRecords')) || []; }
+      catch { return []; }
+    }
+
+    function saveRecord(s) {
+      if (s === 0) return;
+      const records = loadRecords();
+      records.push(s);
+      records.sort((a, b) => b - a);
+      localStorage.setItem('snakeRecords', JSON.stringify(records.slice(0, 5)));
+    }
+
+    function getHiScore() {
+      const r = loadRecords();
+      return r.length ? r[0] : 0;
+    }
+
+    hiScore = getHiScore();
+
+    function init() {
+      snake = [
+        { x: 5, y: 8 },
+        { x: 4, y: 8 },
+        { x: 3, y: 8 },
+      ];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      score = 0;
+      level = 1;
+      frameCount = 0;
+      state = 'playing';
+      spawnFood();
+      updateUI();
+    }
+
+    function spawnFood() {
+      let pos;
+      do {
+        pos = {
+          x: Math.floor(Math.random() * COLS),
+          y: Math.floor(Math.random() * ROWS),
+        };
+      } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+      food = pos;
+    }
+
+    function getSpeed() {
+      // Faster with higher score, like Nokia
+      const base = 200;
+      const min = 60;
+      return Math.max(min, base - (level - 1) * 25);
+    }
+
+    function update() {
+      if (state !== 'playing') return;
+
+      dir = { ...nextDir };
+
+      const head = {
+        x: snake[0].x + dir.x,
+        y: snake[0].y + dir.y,
+      };
+
+      // Wall collision
+      if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+        gameOver();
+        return;
+      }
+
+      // Self collision
+      if (snake.some(s => s.x === head.x && s.y === head.y)) {
+        gameOver();
+        return;
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        playEat();
+        score += 10;
+        level = Math.floor(score / 50) + 1;
+        if (score > hiScore) hiScore = score;
+        updateUI();
+        spawnFood();
+        restartLoop();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function gameOver() {
+      playDead();
+      state = 'dead';
+      saveRecord(score);
+      hiScore = getHiScore();
+      updateUI();
+      clearInterval(gameLoop);
+      // Flash effect then show game over
+      flashDead();
+    }
+
+    let flashCount = 0;
+    function flashDead() {
+      flashCount = 0;
+      const flashInterval = setInterval(() => {
+        flashCount++;
+        draw();
+        if (flashCount > 6) {
+          clearInterval(flashInterval);
+          state = 'gameover';
+          draw();
+        }
+      }, 120);
+    }
+
+    function restartLoop() {
+      clearInterval(gameLoop);
+      gameLoop = setInterval(() => {
+        update();
+        draw();
+      }, getSpeed());
+    }
+
+    function draw() {
+      // Background
+      ctx.fillStyle = COLOR_BG;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle grid
+      ctx.fillStyle = COLOR_LIGHT;
+      for (let x = 0; x < COLS; x++) {
+        for (let y = 0; y < ROWS; y++) {
+          if ((x + y) % 2 === 0) {
+            ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+          }
+        }
+      }
+
+      if (state === 'start') {
+        drawStartScreen();
+        return;
+      }
+
+      if (state === 'gameover') {
+        drawGameOver();
+        return;
+      }
+
+      // Food — blinking dot
+      const foodVisible = Math.floor(Date.now() / 400) % 2 === 0 || state === 'dead';
+      if (foodVisible) {
+        drawFood(food.x, food.y);
+      }
+
+      // Snake
+      const isFlashing = state === 'dead' && flashCount % 2 === 0;
+      snake.forEach((seg, i) => {
+        if (isFlashing) {
+          ctx.fillStyle = COLOR_BG;
+        } else {
+          ctx.fillStyle = COLOR_DARK;
+        }
+        const x = seg.x * CELL;
+        const y = seg.y * CELL;
+
+        if (i === 0) {
+          // Head
+          ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+          // Eyes
+          ctx.fillStyle = isFlashing ? COLOR_DARK : COLOR_BG;
+          drawEyes(seg, dir);
+        } else {
+          // Body segment with slight inset
+          ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+          // Connector to previous
+          const prev = snake[i - 1];
+          if (prev.x === seg.x && prev.y < seg.y) {
+            ctx.fillStyle = isFlashing ? COLOR_BG : COLOR_DARK;
+            ctx.fillRect(x + 1, y, CELL - 2, 2);
+          } else if (prev.x === seg.x && prev.y > seg.y) {
+            ctx.fillStyle = isFlashing ? COLOR_BG : COLOR_DARK;
+            ctx.fillRect(x + 1, y + CELL - 2, CELL - 2, 2);
+          } else if (prev.y === seg.y && prev.x < seg.x) {
+            ctx.fillStyle = isFlashing ? COLOR_BG : COLOR_DARK;
+            ctx.fillRect(x, y + 1, 2, CELL - 2);
+          } else if (prev.y === seg.y && prev.x > seg.x) {
+            ctx.fillStyle = isFlashing ? COLOR_BG : COLOR_DARK;
+            ctx.fillRect(x + CELL - 2, y + 1, 2, CELL - 2);
+          }
+        }
+      });
+
+      // Border
+      ctx.strokeStyle = COLOR_DARK;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+    }
+
+    function drawEyes(head, dir) {
+      const x = head.x * CELL;
+      const y = head.y * CELL;
+      ctx.fillStyle = COLOR_BG;
+
+      if (dir.x === 1) { // right
+        ctx.fillRect(x + 6, y + 2, 2, 2);
+        ctx.fillRect(x + 6, y + 6, 2, 2);
+      } else if (dir.x === -1) { // left
+        ctx.fillRect(x + 2, y + 2, 2, 2);
+        ctx.fillRect(x + 2, y + 6, 2, 2);
+      } else if (dir.y === -1) { // up
+        ctx.fillRect(x + 2, y + 2, 2, 2);
+        ctx.fillRect(x + 6, y + 2, 2, 2);
+      } else { // down
+        ctx.fillRect(x + 2, y + 6, 2, 2);
+        ctx.fillRect(x + 6, y + 6, 2, 2);
+      }
+    }
+
+    function drawFood(fx, fy) {
+      const x = fx * CELL;
+      const y = fy * CELL;
+      ctx.fillStyle = COLOR_DARK;
+      // Classic Nokia food: small cross/dot pattern
+      ctx.fillRect(x + 3, y + 1, 4, 8);
+      ctx.fillRect(x + 1, y + 3, 8, 4);
+      ctx.fillStyle = COLOR_BG;
+      ctx.fillRect(x + 3, y + 3, 4, 4);
+    }
+
+    function drawStartScreen() {
+      ctx.fillStyle = COLOR_BG;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = COLOR_DARK;
+      ctx.font = 'bold 18px "Courier New"';
+      ctx.textAlign = 'center';
+      ctx.fillText('SNAKE', canvas.width / 2, 50);
+
+      ctx.font = '9px "Courier New"';
+      const hi = getHiScore();
+      if (hi > 0) {
+        ctx.fillText(`Hi-Score: ${hi}`, canvas.width / 2, 72);
+      }
+      ctx.fillText('Use arrow keys', canvas.width / 2, 86);
+      ctx.fillText('or D-pad to play', canvas.width / 2, 98);
+
+      // Blinking start prompt
+      if (Math.floor(Date.now() / 500) % 2 === 0) {
+        ctx.font = 'bold 9px "Courier New"';
+        ctx.fillText('Press OK to start', canvas.width / 2, 120);
+      }
+
+      // Small snake illustration
+      ctx.fillStyle = COLOR_DARK;
+      for (let i = 0; i < 5; i++) {
+        ctx.fillRect(60 + i * 12, 140, 10, 10);
+      }
+      ctx.strokeStyle = COLOR_BG;
+      ctx.lineWidth = 1;
+
+      ctx.strokeStyle = COLOR_DARK;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+    }
+
+    function drawGameOver() {
+      ctx.fillStyle = COLOR_BG;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const isNewRecord = score > 0 && score >= hiScore;
+
+      ctx.fillStyle = COLOR_DARK;
+      ctx.font = 'bold 12px "Courier New"';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME OVER', canvas.width / 2, 16);
+
+      // Score line
+      ctx.font = '9px "Courier New"';
+      ctx.fillText(`Score: ${score}`, canvas.width / 2, 30);
+
+      if (isNewRecord) {
+        if (Math.floor(Date.now() / 400) % 2 === 0) {
+          ctx.font = 'bold 9px "Courier New"';
+          ctx.fillText('*** NEW RECORD! ***', canvas.width / 2, 42);
+        }
+      }
+
+      // Leaderboard
+      const records = loadRecords();
+      const tableX = canvas.width / 2;
+      let y = 56;
+
+      ctx.font = 'bold 9px "Courier New"';
+      ctx.fillText('TOP SCORES', tableX, y); y += 12;
+
+      // Divider
+      ctx.fillRect(30, y, canvas.width - 60, 1); y += 6;
+
+      ctx.font = '9px "Courier New"';
+      if (records.length === 0) {
+        ctx.fillText('No records yet', tableX, y);
+      } else {
+        records.forEach((r, i) => {
+          const isThis = r === score && isNewRecord && i === 0;
+          if (isThis && Math.floor(Date.now() / 400) % 2 === 0) {
+            ctx.fillStyle = COLOR_MID;
+          } else {
+            ctx.fillStyle = COLOR_DARK;
+          }
+          const rank = `${i + 1}.`;
+          const val = String(r).padStart(4, '0');
+          ctx.textAlign = 'left';
+          ctx.fillText(rank, 42, y);
+          ctx.textAlign = 'right';
+          ctx.fillText(val, canvas.width - 42, y);
+          ctx.fillStyle = COLOR_DARK;
+          y += 13;
+        });
+      }
+
+      ctx.textAlign = 'center';
+      if (Math.floor(Date.now() / 500) % 2 === 0) {
+        ctx.font = '8px "Courier New"';
+        ctx.fillText('Press OK to retry', canvas.width / 2, canvas.height - 6);
+      }
+
+      ctx.strokeStyle = COLOR_DARK;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+    }
+
+    function updateUI() {
+      document.getElementById('scoreDisplay').textContent = String(score).padStart(3, '0');
+      document.getElementById('hiScoreDisplay').textContent = 'HI ' + String(hiScore).padStart(3, '0');
+      document.getElementById('levelDisplay').textContent = 'LVL ' + level;
+    }
+
+    // Controls
+    document.addEventListener('keydown', e => {
+      handleInput(e.key);
+      // prevent arrow keys scrolling
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+
+    function handleInput(key) {
+      if (state === 'start' || state === 'gameover') {
+        if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+          startGame();
+        }
+        return;
+      }
+
+      if (state !== 'playing') return;
+
+      switch (key) {
+        case 'ArrowUp':
+          if (dir.y !== 1) nextDir = { x: 0, y: -1 };
+          break;
+        case 'ArrowDown':
+          if (dir.y !== -1) nextDir = { x: 0, y: 1 };
+          break;
+        case 'ArrowLeft':
+          if (dir.x !== 1) nextDir = { x: -1, y: 0 };
+          break;
+        case 'ArrowRight':
+          if (dir.x !== -1) nextDir = { x: 1, y: 0 };
+          break;
+      }
+    }
+
+    function startGame() {
+      audioCtx.resume(); // unblock audio on first user gesture
+      playStart();
+      clearInterval(gameLoop);
+      init();
+      gameLoop = setInterval(() => {
+        update();
+        draw();
+      }, getSpeed());
+    }
+
+    // D-pad buttons
+    document.getElementById('btnUp').addEventListener('click', () => handleInput('ArrowUp'));
+    document.getElementById('btnDown').addEventListener('click', () => handleInput('ArrowDown'));
+    document.getElementById('btnLeft').addEventListener('click', () => handleInput('ArrowLeft'));
+    document.getElementById('btnRight').addEventListener('click', () => handleInput('ArrowRight'));
+    document.getElementById('btnOk').addEventListener('click', () => {
+      if (state === 'start' || state === 'gameover') startGame();
+    });
+    document.getElementById('btnMenu').addEventListener('click', () => {
+      if (state === 'start' || state === 'gameover') startGame();
+    });
+
+    // Touch support for D-pad
+    function addTouchDir(el, key) {
+      el.addEventListener('touchstart', e => {
+        e.preventDefault();
+        handleInput(key);
+        el.classList.add('pressed');
+      });
+      el.addEventListener('touchend', () => el.classList.remove('pressed'));
+    }
+    addTouchDir(document.getElementById('btnUp'), 'ArrowUp');
+    addTouchDir(document.getElementById('btnDown'), 'ArrowDown');
+    addTouchDir(document.getElementById('btnLeft'), 'ArrowLeft');
+    addTouchDir(document.getElementById('btnRight'), 'ArrowRight');
+
+    // Start screen loop
+    state = 'start';
+    updateUI();
+
+    // Animate start screen
+    const startScreenLoop = setInterval(() => {
+      if (state === 'start') draw();
+      else clearInterval(startScreenLoop);
+    }, 500);
+
+    draw();
+  </script>
+</body>
+</html>
